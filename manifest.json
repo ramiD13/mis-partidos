@@ -1,7 +1,7 @@
 {
-  "name": "Mis Partidos",
-  "short_name": "Partidos",
-  "description": "Registro de los partidos de fútbol que veo",
+  "name": "Grada",
+  "short_name": "Grada",
+  "description": "Grada · Tus partidos vistos",
   "lang": "es",
   "start_url": "./",
   "scope": "./",

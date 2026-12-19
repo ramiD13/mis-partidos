@@ -1,6 +1,6 @@
 // Service worker: permite abrir la app sin conexión.
 // Cuando cambies cualquier archivo, sube el número de VERSION para que el iPhone descargue la nueva versión.
-const VERSION = 'mis-partidos-v2';
+const VERSION = 'mis-partidos-v3';
 const ASSETS = [
   './',
   './index.html',

@@ -1,4 +1,4 @@
-# Cómo publicar «Mis Partidos» gratis y abrirla en tu iPhone
+# Cómo publicar «Grada» gratis y abrirla en tu iPhone
 
 La app necesita estar en una dirección **https** para instalarse en el iPhone. La forma más sencilla y gratuita es **GitHub Pages**: no hace falta usar comandos, todo se hace desde la web.
 
@@ -45,8 +45,8 @@ icons/   (la carpeta entera, con sus 6 imágenes)
 
 1. Abre la dirección en **Safari**. Tiene que ser Safari, no Chrome.
 2. Pulsa el botón **Compartir** (cuadrado con flecha) → **Añadir a pantalla de inicio**.
-3. Deja el nombre «Partidos» y pulsa **Añadir**.
-4. Abre la app **desde el icono verde** de la pantalla de inicio. Se abre a pantalla completa, sin barras de Safari, y funciona sin conexión.
+3. Deja el nombre «Grada» y pulsa **Añadir**.
+4. Abre la app **desde el icono del balón** de la pantalla de inicio. Se abre a pantalla completa, sin barras de Safari, y funciona sin conexión.
 
 > ⚠️ Importante: la app instalada y la pestaña de Safari guardan los datos **por separado**. Usa siempre la app del icono, también para importar tu nota.
 

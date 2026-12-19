@@ -1,6 +1,6 @@
 'use strict';
 /* =========================================================
-   Mis Partidos · registro de partidos vistos (PWA)
+   Grada · registro de partidos vistos (PWA)
    ========================================================= */
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -690,7 +690,7 @@ async function shareOrDownload(blob, filename) {
 async function exportJSON() {
   if (!state.matches.length) return toast('Aún no hay partidos que exportar');
   const data = { app: 'mis-partidos', version: 1, exportedAt: new Date().toISOString(), ...state };
-  const ok = await shareOrDownload(new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' }), `mis-partidos-${todayISO()}.json`);
+  const ok = await shareOrDownload(new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' }), `grada-${todayISO()}.json`);
   if (ok) { state.settings.lastBackup = Date.now(); save(); renderAll(); toast('Copia exportada ✓'); }
 }
 async function exportCSV() {
@@ -701,7 +701,7 @@ async function exportCSV() {
     rows.push([m.date, m.home, m.hg ?? '', m.ag ?? '', m.away, hasPens(m) ? `${m.hp}-${m.ap}` : '', m.comp, { home: 'Casa', stadium: 'Estadio', other: 'Otro' }[m.venue] || '', m.rating || '', m.note]);
   }
   const csv = '\ufeff' + rows.map((r) => r.map(q).join(';')).join('\r\n');
-  await shareOrDownload(new Blob([csv], { type: 'text/csv' }), `mis-partidos-${todayISO()}.csv`);
+  await shareOrDownload(new Blob([csv], { type: 'text/csv' }), `grada-${todayISO()}.csv`);
 }
 async function restoreJSON(e) {
   const file = e.target.files[0]; e.target.value = '';
