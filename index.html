@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <title>Mis Partidos</title>
+  <meta name="description" content="Registro de los partidos de fútbol que veo">
+  <meta name="theme-color" content="#000000">
+  <meta name="color-scheme" content="dark">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Partidos">
+  <meta name="format-detection" content="telephone=no">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" href="icons/favicon-32.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="apple-touch-startup-image" href="icons/splash-1290x2796.png"
+        media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- Barra superior compacta (aparece al hacer scroll) -->
+  <header class="navbar" id="navbar">
+    <div class="navbar-title" id="navbarTitle">Partidos</div>
+  </header>
+
+  <main>
+    <!-- ============ PARTIDOS ============ -->
+    <section class="view active" id="view-matches" data-title="Partidos">
+      <div class="large-title">
+        <h1>Partidos</h1>
+        <p class="subtitle" id="matchesSubtitle"></p>
+      </div>
+
+      <div class="search">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="searchInput" type="search" placeholder="Buscar equipo, competición…" autocomplete="off" autocorrect="off" spellcheck="false">
+        <button class="search-clear" id="searchClear" aria-label="Borrar búsqueda">✕</button>
+      </div>
+
+      <div class="chips" id="yearChips"></div>
+      <div id="backupBanner"></div>
+      <div id="teamSummary"></div>
+      <div id="matchList"></div>
+    </section>
+
+    <!-- ============ RESUMEN ============ -->
+    <section class="view" id="view-stats" data-title="Resumen">
+      <div class="large-title">
+        <h1>Resumen</h1>
+        <p class="subtitle">Tu temporada como espectador</p>
+      </div>
+      <div class="chips" id="statsYearChips"></div>
+      <div id="statsContent"></div>
+    </section>
+
+    <!-- ============ AJUSTES ============ -->
+    <section class="view" id="view-settings" data-title="Ajustes">
+      <div class="large-title">
+        <h1>Ajustes</h1>
+      </div>
+
+      <h3 class="group-title">Mi equipo</h3>
+      <div class="group">
+        <label class="row">
+          <span class="row-icon" style="--i:#ff9f0a">★</span>
+          <span class="row-label">Equipo favorito</span>
+          <input class="row-input" id="favInput" placeholder="Ninguno" autocapitalize="words" autocorrect="off" list="teamDatalist">
+        </label>
+      </div>
+      <p class="group-foot">Sus partidos se destacan en la lista y tienen estadísticas propias en el resumen.</p>
+
+      <h3 class="group-title">Copia de seguridad</h3>
+      <div class="group">
+        <button class="row" id="btnExport">
+          <span class="row-icon" style="--i:#0a84ff">⇪</span>
+          <span class="row-label">Exportar copia (.json)</span>
+          <span class="row-chev">›</span>
+        </button>
+        <label class="row">
+          <span class="row-icon" style="--i:#30d158">⇩</span>
+          <span class="row-label">Restaurar copia</span>
+          <span class="row-chev">›</span>
+          <input type="file" id="fileImport" accept=".json,application/json" hidden>
+        </label>
+        <button class="row" id="btnCsv">
+          <span class="row-icon" style="--i:#64d2ff">▦</span>
+          <span class="row-label">Exportar a Excel (.csv)</span>
+          <span class="row-chev">›</span>
+        </button>
+      </div>
+      <p class="group-foot" id="backupInfo"></p>
+
+      <h3 class="group-title">Importar</h3>
+      <div class="group">
+        <button class="row" id="btnOpenImport">
+          <span class="row-icon" style="--i:#ffd60a">✎</span>
+          <span class="row-label">Importar desde Notas</span>
+          <span class="row-chev">›</span>
+        </button>
+      </div>
+      <p class="group-foot">Pega tu lista con el formato «236. Real Ávila 1-3 Real Madrid 17 diciembre».</p>
+
+      <h3 class="group-title">Equipos <span class="muted" id="teamsCount"></span></h3>
+      <div class="group" id="teamsList"></div>
+      <p class="group-foot">Toca un equipo para cambiar sus colores, sus siglas o su nombre en todos los partidos.</p>
+
+      <h3 class="group-title">Zona peligrosa</h3>
+      <div class="group">
+        <button class="row danger" id="btnWipe">
+          <span class="row-icon" style="--i:#ff453a">⌫</span>
+          <span class="row-label">Borrar todos los datos</span>
+        </button>
+      </div>
+      <p class="group-foot center">Mis Partidos · v1.0</p>
+    </section>
+  </main>
+
+  <!-- Botón rápido de añadir -->
+  <button class="fab" id="fab" aria-label="Añadir partido">
+    <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+  </button>
+
+  <!-- Barra de pestañas -->
+  <nav class="tabbar">
+    <button class="tab active" data-view="view-matches">
+      <svg viewBox="0 0 24 24"><rect x="3.5" y="4" width="17" height="16" rx="3"/><path d="M3.5 9h17M8 2.5v3M16 2.5v3"/></svg>
+      <span>Partidos</span>
+    </button>
+    <button class="tab" data-view="view-stats">
+      <svg viewBox="0 0 24 24"><path d="M5 20V11M12 20V4M19 20v-6"/></svg>
+      <span>Resumen</span>
+    </button>
+    <button class="tab" data-view="view-settings">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+      <span>Ajustes</span>
+    </button>
+  </nav>
+
+  <div class="backdrop" id="backdrop"></div>
+
+  <!-- ============ HOJA: AÑADIR / EDITAR PARTIDO ============ -->
+  <div class="sheet" id="sheetMatch" role="dialog" aria-modal="true">
+    <div class="sheet-head">
+      <div class="grabber"></div>
+      <button class="link" data-close>Cancelar</button>
+      <h2 id="sheetMatchTitle">Nuevo partido</h2>
+      <button class="link strong" id="btnSave">Guardar</button>
+    </div>
+    <div class="sheet-body">
+      <div class="scoreboard">
+        <div class="sb-team">
+          <div class="sb-crest" id="crestHome"></div>
+          <input id="inHome" class="team-input" placeholder="Local" autocapitalize="words" autocorrect="off" spellcheck="false" autocomplete="off">
+        </div>
+        <div class="sb-score">
+          <div class="stepper">
+            <button data-step="home" data-d="1">＋</button>
+            <output id="outHome">0</output>
+            <button data-step="home" data-d="-1">−</button>
+          </div>
+          <span class="sb-dash">–</span>
+          <div class="stepper">
+            <button data-step="away" data-d="1">＋</button>
+            <output id="outAway">0</output>
+            <button data-step="away" data-d="-1">−</button>
+          </div>
+        </div>
+        <div class="sb-team">
+          <div class="sb-crest" id="crestAway"></div>
+          <input id="inAway" class="team-input" placeholder="Visitante" autocapitalize="words" autocorrect="off" spellcheck="false" autocomplete="off">
+        </div>
+      </div>
+      <div class="suggest" id="suggest"></div>
+
+      <div class="field">
+        <span class="field-label">Fecha</span>
+        <div class="date-row">
+          <button class="pill" data-quickdate="0">Hoy</button>
+          <button class="pill" data-quickdate="-1">Ayer</button>
+          <input type="date" id="inDate">
+        </div>
+      </div>
+
+      <details class="more" id="moreDetails">
+        <summary>Más detalles <span class="muted">(opcional)</span></summary>
+        <div class="field inline" id="penField">
+          <span class="field-label">Penaltis</span>
+          <div class="pens-input">
+            <input type="number" id="inPenH" inputmode="numeric" min="0" max="30" placeholder="–">
+            <span>-</span>
+            <input type="number" id="inPenA" inputmode="numeric" min="0" max="30" placeholder="–">
+          </div>
+        </div>
+        <div class="field">
+          <span class="field-label">Competición</span>
+          <div class="chips wrap" id="compChips"></div>
+          <input id="inComp" class="text-input" placeholder="Otra competición…" autocapitalize="words" autocorrect="off">
+        </div>
+        <div class="field">
+          <span class="field-label">¿Dónde lo viste?</span>
+          <div class="segmented" id="venueSeg">
+            <button data-venue="home">🏠 En casa</button>
+            <button data-venue="stadium">🏟️ Estadio</button>
+            <button data-venue="other">📍 Otro</button>
+          </div>
+        </div>
+        <div class="field">
+          <span class="field-label">Valoración</span>
+          <div class="stars" id="starsInput"></div>
+        </div>
+        <div class="field">
+          <span class="field-label">Nota</span>
+          <textarea id="inNote" rows="2" placeholder="Golazo de…, primer partido con…"></textarea>
+        </div>
+      </details>
+
+      <button class="btn-danger" id="btnDelete" hidden>Eliminar partido</button>
+    </div>
+  </div>
+
+  <!-- ============ HOJA: IMPORTAR DESDE NOTAS ============ -->
+  <div class="sheet" id="sheetImport" role="dialog" aria-modal="true">
+    <div class="sheet-head">
+      <div class="grabber"></div>
+      <button class="link" data-close>Cancelar</button>
+      <h2>Importar</h2>
+      <button class="link strong" id="btnDoImport" disabled>Importar</button>
+    </div>
+    <div class="sheet-body">
+      <p class="help">En Notas, mantén pulsado el texto → <b>Seleccionar todo</b> → <b>Copiar</b> y pégalo aquí.</p>
+      <textarea id="importText" rows="8" placeholder="1. Real Oviedo 2-1 Sporting 3 enero&#10;2. Atlético 0-2 Bayern 4 enero&#10;…"></textarea>
+      <div class="field inline">
+        <span class="field-label">Año del primer partido</span>
+        <input type="number" id="importYear" inputmode="numeric" min="1950" max="2100">
+      </div>
+      <p class="help small">Si la lista pasa de diciembre a enero, el año aumenta solo.</p>
+      <div class="field inline">
+        <span class="field-label">Competición por defecto</span>
+        <input id="importComp" class="text-input" placeholder="(vacía)" autocapitalize="words">
+      </div>
+      <div id="importPreview"></div>
+    </div>
+  </div>
+
+  <!-- ============ HOJA: EDITAR EQUIPO ============ -->
+  <div class="sheet" id="sheetTeam" role="dialog" aria-modal="true">
+    <div class="sheet-head">
+      <div class="grabber"></div>
+      <button class="link" data-close>Cancelar</button>
+      <h2>Equipo</h2>
+      <button class="link strong" id="btnSaveTeam">Guardar</button>
+    </div>
+    <div class="sheet-body">
+      <div class="team-preview" id="teamPreview"></div>
+      <div class="field">
+        <span class="field-label">Nombre (se cambia en todos sus partidos)</span>
+        <input id="teamName" class="text-input" autocapitalize="words" autocorrect="off">
+      </div>
+      <div class="field two">
+        <label><span class="field-label">Color 1</span><input type="color" id="teamC1"></label>
+        <label><span class="field-label">Color 2</span><input type="color" id="teamC2"></label>
+        <label><span class="field-label">Siglas</span><input id="teamAbbr" class="text-input" maxlength="4" autocapitalize="characters"></label>
+        <label><span class="field-label">Emoji</span><input id="teamEmoji" class="text-input" maxlength="8" placeholder="—"></label>
+      </div>
+      <div class="swatches" id="swatches"></div>
+      <p class="help small">Toca un color para el color 1 y mantén pulsado para el color 2. Si pones un emoji (por ejemplo 🇪🇸), sustituye al escudo.</p>
+    </div>
+  </div>
+
+  <datalist id="teamDatalist"></datalist>
+  <div class="toast" id="toast"><span id="toastText"></span><button id="toastAction"></button></div>
+
+  <script src="teams.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
