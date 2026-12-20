@@ -96,11 +96,16 @@ function teamInfo(name) {
 }
 const SHIELD = 'M20 2L36 6Q38 6.6 38 9V22C38 33 30 40.5 20 44C10 40.5 2 33 2 22V9Q2 6.6 4 6Z';
 const HALF = 'M20 2L36 6Q38 6.6 38 9V22C38 33 30 40.5 20 44Z';
+/* Escudo del equipo: imagen real si la tiene (TheSportsDB o subida por ti); si no, o si no carga, el generado */
 function crest(name, cls = '') {
   const t = teamInfo(name || '?');
   if (!name) {
     return `<svg class="crest ${cls}" viewBox="0 0 40 46" aria-hidden="true"><path d="${SHIELD}" fill="#2c2c2e" stroke="rgba(255,255,255,.15)" stroke-dasharray="3 3"/></svg>`;
   }
+  if (!t.img) return genericCrest(t, cls);
+  return `<span class="crest crest-img ${cls}"><img src="${esc(t.img)}" alt="" decoding="async" onerror="this.parentNode.classList.add('err')">${genericCrest(t, '')}</span>`;
+}
+function genericCrest(t, cls) {
   if (t.emoji) {
     return `<svg class="crest ${cls}" viewBox="0 0 40 46" aria-hidden="true"><path d="${SHIELD}" fill="#3a3a3c"/><path d="${SHIELD}" fill="url(#shine)"/><text x="20" y="24.5" text-anchor="middle" dominant-baseline="middle" font-size="19">${esc(t.emoji)}</text></svg>`;
   }
@@ -820,8 +825,10 @@ function openTeam(key) {
   const e = teamIndex().get(key);
   if (!e) return;
   const t = teamInfo(e.name);
-  ui.team = { key, name: e.name, c1: t.c1, c2: t.c2, abbr: t.abbr, emoji: t.emoji };
+  ui.team = { key, name: e.name, c1: t.c1, c2: t.c2, abbr: t.abbr, emoji: t.emoji, img: t.img || '' };
   $('#teamName').value = e.name;
+  $('#crestQuery').value = e.name;
+  $('#crestResults').innerHTML = '';
   $('#teamC1').value = t.c1.length === 7 ? t.c1.toLowerCase() : '#888888';
   $('#teamC2').value = t.c2.length === 7 ? t.c2.toLowerCase() : '#444444';
   $('#teamAbbr').value = t.abbr;
@@ -840,12 +847,86 @@ function readTeamForm() {
 function updateTeamPreview() {
   readTeamForm();
   const prev = state.teams[ui.team.key];
-  state.teams[ui.team.key] = { c1: ui.team.c1, c2: ui.team.c2, abbr: ui.team.abbr, emoji: ui.team.emoji };
+  state.teams[ui.team.key] = teamRecord();
   $('#teamPreview').innerHTML = `${crest(ui.team.name)}<b>${esc($('#teamName').value || ui.team.name)}</b>`;
   if (prev) state.teams[ui.team.key] = prev; else delete state.teams[ui.team.key];
+  $('#btnCrestRemove').hidden = !ui.team.img;
+}
+function teamRecord() {
+  const r = { c1: ui.team.c1, c2: ui.team.c2, abbr: ui.team.abbr, emoji: ui.team.emoji };
+  if (ui.team.img) r.img = ui.team.img;
+  return r;
+}
+
+/* ---------- Escudos reales: búsqueda en TheSportsDB y subida de imagen ---------- */
+const CREST_API = 'https://www.thesportsdb.com/api/v1/json/123/searchteams.php?t=';
+async function searchCrest() {
+  const q = $('#crestQuery').value.trim();
+  const box = $('#crestResults');
+  if (!q) return;
+  if (document.activeElement) document.activeElement.blur();
+  box.innerHTML = '<p class="help small">Buscando…</p>';
+  let teams;
+  try {
+    const res = await fetch(CREST_API + encodeURIComponent(q));
+    if (res.status === 429) { box.innerHTML = '<p class="help small">Demasiadas búsquedas seguidas. Espera un minuto y vuelve a probar.</p>'; return; }
+    if (!res.ok) throw new Error(res.status);
+    teams = ((await res.json()).teams || []).filter((t) => t.strBadge && (!t.strSport || t.strSport === 'Soccer'));
+  } catch (e) {
+    box.innerHTML = `<p class="help small">${navigator.onLine ? 'No se ha podido buscar ahora mismo. Prueba más tarde.' : 'Sin conexión: la búsqueda necesita internet.'}</p>`;
+    return;
+  }
+  if (!teams.length) {
+    box.innerHTML = '<p class="help small">No lo encuentro en TheSportsDB. Prueba con otro nombre (por ejemplo sin «CD» o «UD») o sube tu propia imagen.</p>';
+    return;
+  }
+  box.innerHTML = teams.slice(0, 5).map((t) => {
+    const img = `${t.strBadge}/small`;
+    const league = [t.strLeague && !t.strLeague.startsWith('_') ? t.strLeague : '', t.strCountry].filter(Boolean).join(' · ');
+    return `<button type="button" class="crest-found${img === ui.team.img ? ' chosen' : ''}" data-img="${esc(img)}">
+      <span class="crest crest-img"><img src="${esc(img)}" alt=""></span>
+      <span class="cf-text"><b>${esc(t.strTeam)}</b><span>${esc(league)}</span></span>
+      <span class="cf-use">${img === ui.team.img ? 'Elegido' : 'Usar'}</span></button>`;
+  }).join('');
+}
+function pickCrest(img) {
+  ui.team.img = img;
+  $$('.crest-found', $('#crestResults')).forEach((b) => {
+    const on = b.dataset.img === img;
+    b.classList.toggle('chosen', on);
+    b.querySelector('.cf-use').textContent = on ? 'Elegido' : 'Usar';
+  });
+  updateTeamPreview();
+}
+/* Reduce la imagen subida a 160 px como máximo y la guarda dentro de tus datos (va en la copia de seguridad) */
+function loadCrestFile(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const im = new Image();
+    im.onload = () => {
+      const s = Math.min(1, 160 / Math.max(im.naturalWidth, im.naturalHeight));
+      const w = Math.max(1, Math.round(im.naturalWidth * s)), h = Math.max(1, Math.round(im.naturalHeight * s));
+      const cv = document.createElement('canvas');
+      cv.width = w; cv.height = h;
+      cv.getContext('2d').drawImage(im, 0, 0, w, h);
+      URL.revokeObjectURL(url);
+      resolve(cv.toDataURL('image/png'));
+    };
+    im.onerror = () => { URL.revokeObjectURL(url); reject(new Error('imagen')); };
+    im.src = url;
+  });
 }
 function setupTeamSheet() {
   ['#teamC1', '#teamC2', '#teamAbbr', '#teamEmoji', '#teamName'].forEach((s) => $(s).addEventListener('input', updateTeamPreview));
+  $('#crestSearch').addEventListener('submit', (e) => { e.preventDefault(); searchCrest(); });
+  $('#crestResults').addEventListener('click', (e) => { const b = e.target.closest('[data-img]'); if (b) pickCrest(b.dataset.img); });
+  $('#btnCrestRemove').addEventListener('click', () => pickCrest(''));
+  $('#crestFile').addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    try { pickCrest(await loadCrestFile(file)); } catch (err) { toast('No se ha podido leer esa imagen'); }
+  });
   let pressTimer = null, longPressed = false;
   const sw = $('#swatches');
   sw.addEventListener('pointerdown', (e) => {
@@ -874,7 +955,7 @@ function setupTeamSheet() {
       targetKey = teamKey(newName);
       if (targetKey !== key) delete state.teams[key];
     }
-    state.teams[targetKey] = { c1: ui.team.c1, c2: ui.team.c2, abbr: ui.team.abbr, emoji: ui.team.emoji };
+    state.teams[targetKey] = teamRecord();
     save(); closeSheets(); renderAll(); toast('Equipo actualizado');
   });
 }

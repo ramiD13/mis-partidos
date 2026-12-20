@@ -255,6 +255,19 @@
     <div class="sheet-body">
       <div class="team-preview" id="teamPreview"></div>
       <div class="field">
+        <span class="field-label">Escudo real</span>
+        <form class="crest-search" id="crestSearch">
+          <input id="crestQuery" class="text-input" type="search" placeholder="Nombre del equipo" autocapitalize="words" autocorrect="off" enterkeyhint="search">
+          <button class="btn small" type="submit">Buscar</button>
+        </form>
+        <div class="crest-results" id="crestResults"></div>
+        <div class="crest-actions">
+          <label class="btn secondary small">Subir imagen<input type="file" id="crestFile" accept="image/*" hidden></label>
+          <button class="btn secondary small" type="button" id="btnCrestRemove">Quitar escudo</button>
+        </div>
+        <p class="help small">Escudos de TheSportsDB, aportados por aficionados: comprueba que sea el de tu equipo. Si no está, sube una imagen tuya.</p>
+      </div>
+      <div class="field">
         <span class="field-label">Nombre (se cambia en todos sus partidos)</span>
         <input id="teamName" class="text-input" autocapitalize="words" autocorrect="off">
       </div>
@@ -265,7 +278,7 @@
         <label><span class="field-label">Emoji</span><input id="teamEmoji" class="text-input" maxlength="8" placeholder="—"></label>
       </div>
       <div class="swatches" id="swatches"></div>
-      <p class="help small">Toca un color para el color 1 y mantén pulsado para el color 2. Si pones un emoji (por ejemplo 🇪🇸), sustituye al escudo.</p>
+      <p class="help small">Toca un color para el color 1 y mantén pulsado para el color 2. Si pones un emoji (por ejemplo 🇪🇸), sustituye al escudo generado. Con escudo real, colores y siglas solo se usan si la imagen no carga.</p>
     </div>
   </div>
 
